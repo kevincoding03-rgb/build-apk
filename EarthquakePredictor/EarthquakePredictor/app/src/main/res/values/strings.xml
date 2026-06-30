@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">地震预测系统</string>
+    <string name="sync_data">同步数据</string>
+    <string name="generate_prediction">生成预测</string>
+    <string name="loading">正在处理...</string>
+    <string name="syncing">正在同步地震数据...</string>
+    <string name="predicting">正在分析预测...</string>
+    <string name="no_data">暂无数据，请点击「同步数据」获取最新地震信息</string>
+    <string name="disclaimer">* 本应用基于统计学分析，不可作为实际地震预警依据</string>
+    <string name="depth_format">深度: %.1fkm</string>
+    <string name="magnitude_format">M%.1f</string>
+    <string name="probability_format">发生概率: %.0f%%</string>
+    <string name="estimated_mag_format">预估震级: M%.1f</string>
+</resources>
