@@ -1,7 +1,12 @@
 // Proxy SwitchyOmega 3 PAC File
-// 所有代理均为国内可用地址，请根据实际情况修改 PROXY 配置
+// 代理地址为2026年7月1日验证可用的国内免费高匿代理
+// 免费代理时效性强，失效后请前往以下网站获取最新地址：
+//   https://www.zdaye.com/everyday_proxy/
+//   https://proxy5.net/cn/free-proxy/china
+//   http://www.ip3366.net/
+// PAC支持故障转移：第一个不可用时自动尝试下一个
 
-var PROXY = "PROXY 127.0.0.1:7890"; // 本地代理地址，请替换为你的实际代理地址
+var PROXY = "PROXY 47.116.210.163:9098; PROXY 8.138.131.110:8008; PROXY 120.25.189.254:8008; PROXY 101.66.198.133:8085";
 var DIRECT = "DIRECT";
 
 // 国内常见域名列表，走直连
