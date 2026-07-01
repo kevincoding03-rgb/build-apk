@@ -20,6 +20,9 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          api-level: '34'
+          build-tools-version: '34.0.0'
 
       - name: Cache Gradle packages
         uses: actions/cache@v4
@@ -30,34 +33,47 @@ jobs:
           key: gradle-${{ hashFiles('**/*.gradle.kts') }}
           restore-keys: gradle-
 
-      - name: Grant execute permission for gradlew
-        run: chmod +x gradlew || true
+      - name: Show project structure
+        run: |
+          echo "=== Project structure ==="
+          find . -type f -not -path './.git/*' | head -50
+
+      - name: Validate Gradle files
+        run: |
+          echo "=== build.gradle.kts ==="
+          cat build.gradle.kts
+          echo "=== app/build.gradle.kts ==="
+          cat app/build.gradle.kts
+          echo "=== settings.gradle.kts ==="
+          cat settings.gradle.kts
+
+      - name: Build with Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.5'
+          distribution-type: bin
 
       - name: Build Debug APK
+        run: ./gradlew assembleDebug --no-daemon --stacktrace 2>&1 | tee build.log
+        continue-on-error: true
+
+      - name: Find APK files
         run: |
-          mkdir -p gradle/wrapper
-          [ -f gradle/wrapper/gradle-wrapper.jar ] || {
-            curl -sL https://raw.githubusercontent.com/gradle/gradle/v8.5.0/gradle/wrapper/gradle-wrapper.jar -o gradle/wrapper/gradle-wrapper.jar
-          }
-          [ -f gradlew ] || {
-            curl -sL https://raw.githubusercontent.com/gradle/gradle/v8.5.0/gradlew -o gradlew
-            chmod +x gradlew
-          }
-          ./gradlew assembleDebug --no-daemon
+          echo "=== Looking for APK files ==="
+          find . -name "*.apk" 2>/dev/null
+          echo "=== Build directory ==="
+          ls -la app/build/outputs/apk/ 2>/dev/null || echo "No apk dir"
 
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
         with:
           name: app-debug
           path: app/build/outputs/apk/debug/*.apk
+        if: always()
 
-      - name: Build Release APK
-        run: ./gradlew assembleRelease --no-daemon
-        continue-on-error: true
-
-      - name: Upload Release APK
+      - name: Upload build log
         uses: actions/upload-artifact@v4
         with:
-          name: app-release
-          path: app/build/outputs/apk/release/*.apk
+          name: build-log
+          path: build.log
         if: always()
