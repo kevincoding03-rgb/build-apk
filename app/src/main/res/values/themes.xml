@@ -1,12 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.EarthquakePredictor" parent="Theme.MaterialComponents.Light.NoActionBar">
-        <item name="colorPrimary">#D32F2F</item>
-        <item name="colorPrimaryVariant">#B71C1C</item>
-        <item name="colorOnPrimary">@android:color/white</item>
-        <item name="colorSecondary">#1565C0</item>
-        <item name="colorSecondaryVariant">#0D47A1</item>
-        <item name="colorOnSecondary">@android:color/white</item>
-        <item name="android:statusBarColor">#B71C1C</item>
-    </style>
+    <style name="Theme.CyberKit" parent="android:Theme.Material.Light.NoActionBar" />
 </resources>
