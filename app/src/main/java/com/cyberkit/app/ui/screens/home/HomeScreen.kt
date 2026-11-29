@@ -270,7 +270,7 @@ fun ProfileScreen(navController: NavController) {
                                             Modifier.border(1.dp, BorderSubtle, CircleShape)
                                         }
                                     )
-                                    .clickable { settings.setAccent(option) }
+                                    .clickable { settings.updateAccent(option) }
                             )
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(
@@ -297,7 +297,7 @@ fun ProfileScreen(navController: NavController) {
                     }
                     Switch(
                         checked = settings.showToolSubtitles,
-                        onCheckedChange = { settings.setShowToolSubtitles(it) },
+                        onCheckedChange = { settings.updateShowToolSubtitles(it) },
                         colors = SwitchDefaults.colors(
                             checkedThumbColor = BackgroundDark,
                             checkedTrackColor = accent,
