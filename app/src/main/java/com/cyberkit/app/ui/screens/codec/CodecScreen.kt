@@ -42,8 +42,8 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.cyberkit.app.ui.theme.BackgroundDark
 import com.cyberkit.app.ui.theme.BorderSubtle
-import com.cyberkit.app.ui.theme.CyanPrimary
 import com.cyberkit.app.ui.theme.ErrorRed
+import com.cyberkit.app.ui.theme.LocalAccentColor
 import com.cyberkit.app.ui.theme.SurfaceVariantDark
 import com.cyberkit.app.ui.theme.TextPrimary
 import com.cyberkit.app.ui.theme.TextSecondary
@@ -51,18 +51,26 @@ import java.net.URLDecoder
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
+import java.util.UUID
 
 private enum class CodecMode(val label: String) {
     Base64("Base64"),
     Url("URL"),
     Md5("MD5"),
     Sha1("SHA-1"),
-    Sha256("SHA-256")
+    Sha256("SHA-256"),
+    Uuid("UUID"),
+    Timestamp("时间戳")
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CodecScreen(navController: NavController) {
+    val accent = LocalAccentColor.current
     var mode by remember { mutableStateOf(CodecMode.Base64) }
     var input by remember { mutableStateOf("") }
     var output by remember { mutableStateOf("") }
@@ -70,12 +78,12 @@ fun CodecScreen(navController: NavController) {
     val clipboard = LocalClipboardManager.current
 
     val fieldColors = OutlinedTextFieldDefaults.colors(
-        focusedBorderColor = CyanPrimary,
+        focusedBorderColor = accent,
         unfocusedBorderColor = BorderSubtle,
         focusedTextColor = TextPrimary,
         unfocusedTextColor = TextPrimary,
-        cursorColor = CyanPrimary,
-        focusedLabelColor = CyanPrimary,
+        cursorColor = accent,
+        focusedLabelColor = accent,
         unfocusedLabelColor = TextSecondary,
         focusedContainerColor = SurfaceVariantDark,
         unfocusedContainerColor = SurfaceVariantDark
@@ -84,6 +92,15 @@ fun CodecScreen(navController: NavController) {
     fun hash(algorithm: String, text: String): String {
         val digest = MessageDigest.getInstance(algorithm).digest(text.toByteArray(StandardCharsets.UTF_8))
         return digest.joinToString("") { "%02x".format(it) }
+    }
+
+    fun formatTime(millis: Long): String {
+        val fmt = SimpleDateFormat("yyyy-MM-dd HH:mm:ss z", Locale.US)
+        fmt.timeZone = TimeZone.getDefault()
+        val local = fmt.format(Date(millis))
+        fmt.timeZone = TimeZone.getTimeZone("UTC")
+        val utc = fmt.format(Date(millis))
+        return "本地: $local\nUTC: $utc\n毫秒: $millis\n秒: ${millis / 1000}"
     }
 
     fun runEncode() {
@@ -98,9 +115,21 @@ fun CodecScreen(navController: NavController) {
                 CodecMode.Md5 -> hash("MD5", input)
                 CodecMode.Sha1 -> hash("SHA-1", input)
                 CodecMode.Sha256 -> hash("SHA-256", input)
+                CodecMode.Uuid -> UUID.randomUUID().toString()
+                CodecMode.Timestamp -> {
+                    val raw = input.trim()
+                    if (raw.isEmpty()) {
+                        formatTime(System.currentTimeMillis())
+                    } else {
+                        val num = raw.toLongOrNull()
+                            ?: throw IllegalArgumentException("请输入 Unix 时间戳（秒或毫秒）")
+                        val millis = if (num < 100_000_000_000L) num * 1000 else num
+                        formatTime(millis)
+                    }
+                }
             }
         } catch (e: Exception) {
-            error = e.message ?: "编码失败"
+            error = e.message ?: "处理失败"
             output = ""
         }
     }
@@ -115,11 +144,22 @@ fun CodecScreen(navController: NavController) {
                     error = "哈希不可逆，无法解码"
                     ""
                 }
+                CodecMode.Uuid, CodecMode.Timestamp -> {
+                    error = "该模式无需解码"
+                    ""
+                }
             }
         } catch (e: Exception) {
             error = e.message ?: "解码失败"
             output = ""
         }
+    }
+
+    val primaryAction = when (mode) {
+        CodecMode.Base64, CodecMode.Url -> "编码"
+        CodecMode.Uuid -> "生成 UUID"
+        CodecMode.Timestamp -> if (input.isBlank()) "当前时间" else "转换"
+        else -> "计算"
     }
 
     Scaffold(
@@ -134,7 +174,7 @@ fun CodecScreen(navController: NavController) {
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = BackgroundDark,
                     titleContentColor = TextPrimary,
-                    navigationIconContentColor = CyanPrimary
+                    navigationIconContentColor = accent
                 )
             )
         },
@@ -163,8 +203,8 @@ fun CodecScreen(navController: NavController) {
                         },
                         label = { Text(item.label) },
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = CyanPrimary.copy(alpha = 0.2f),
-                            selectedLabelColor = CyanPrimary,
+                            selectedContainerColor = accent.copy(alpha = 0.2f),
+                            selectedLabelColor = accent,
                             containerColor = SurfaceVariantDark,
                             labelColor = TextSecondary
                         )
@@ -172,16 +212,32 @@ fun CodecScreen(navController: NavController) {
                 }
             }
 
-            OutlinedTextField(
-                value = input,
-                onValueChange = { input = it },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(140.dp),
-                label = { Text("输入") },
-                placeholder = { Text("在此粘贴文本…") },
-                colors = fieldColors
-            )
+            if (mode != CodecMode.Uuid) {
+                OutlinedTextField(
+                    value = input,
+                    onValueChange = { input = it },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(if (mode == CodecMode.Timestamp) 80.dp else 140.dp),
+                    label = {
+                        Text(
+                            when (mode) {
+                                CodecMode.Timestamp -> "Unix 时间戳（可留空=现在）"
+                                else -> "输入"
+                            }
+                        )
+                    },
+                    placeholder = {
+                        Text(
+                            when (mode) {
+                                CodecMode.Timestamp -> "1710000000 或 1710000000000"
+                                else -> "在此粘贴文本…"
+                            }
+                        )
+                    },
+                    colors = fieldColors
+                )
+            }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -190,16 +246,16 @@ fun CodecScreen(navController: NavController) {
                 Button(
                     onClick = { runEncode() },
                     modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.buttonColors(containerColor = CyanPrimary, contentColor = BackgroundDark)
+                    colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = BackgroundDark)
                 ) {
-                    Text(if (mode == CodecMode.Base64 || mode == CodecMode.Url) "编码" else "计算")
+                    Text(primaryAction)
                 }
                 if (mode == CodecMode.Base64 || mode == CodecMode.Url) {
                     OutlinedButton(
                         onClick = { runDecode() },
                         modifier = Modifier.weight(1f)
                     ) {
-                        Text("解码", color = CyanPrimary)
+                        Text("解码", color = accent)
                     }
                 }
             }
@@ -219,7 +275,7 @@ fun CodecScreen(navController: NavController) {
                 trailingIcon = {
                     if (output.isNotEmpty()) {
                         IconButton(onClick = { clipboard.setText(AnnotatedString(output)) }) {
-                            Icon(Icons.Default.ContentCopy, contentDescription = "复制", tint = CyanPrimary)
+                            Icon(Icons.Default.ContentCopy, contentDescription = "复制", tint = accent)
                         }
                     }
                 },
@@ -228,7 +284,7 @@ fun CodecScreen(navController: NavController) {
 
             Spacer(Modifier.height(8.dp))
             Text(
-                "提示：哈希（MD5 / SHA）只能单向计算，无法解码。",
+                "Base64/URL 可编解码；哈希单向；UUID 一键生成；时间戳支持秒/毫秒互认。",
                 style = MaterialTheme.typography.bodySmall,
                 color = TextSecondary
             )
