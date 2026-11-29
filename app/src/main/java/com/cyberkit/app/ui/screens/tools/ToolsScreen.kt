@@ -38,9 +38,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import com.cyberkit.app.LocalAppSettings
 import com.cyberkit.app.ui.navigation.Screen
 import com.cyberkit.app.ui.theme.BackgroundDark
-import com.cyberkit.app.ui.theme.CyanPrimary
+import com.cyberkit.app.ui.theme.LocalAccentColor
 import com.cyberkit.app.ui.theme.SurfaceDark
 import com.cyberkit.app.ui.theme.TextPrimary
 import com.cyberkit.app.ui.theme.TextSecondary
@@ -70,6 +71,8 @@ private fun NavController.openTool(route: String, isMainTab: Boolean) {
 
 @Composable
 fun ToolsScreen(navController: NavController) {
+    val accent = LocalAccentColor.current
+    val settings = LocalAppSettings.current
     val tools = listOf(
         ToolItem("网络中心", "DNS、HTTP 探测", Icons.Default.Wifi, Screen.Network.route),
         ToolItem("编解码实验室", "Base64、Hash、URL 等", Icons.Default.Code, Screen.Codec.route),
@@ -109,11 +112,13 @@ fun ToolsScreen(navController: NavController) {
                             .padding(16.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(tool.icon, contentDescription = null, tint = CyanPrimary, modifier = Modifier.size(28.dp))
+                        Icon(tool.icon, contentDescription = null, tint = accent, modifier = Modifier.size(28.dp))
                         Spacer(modifier = Modifier.width(16.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(tool.title, style = MaterialTheme.typography.titleMedium, color = TextPrimary)
-                            Text(tool.subtitle, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                            if (settings.showToolSubtitles) {
+                                Text(tool.subtitle, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                            }
                         }
                         Icon(Icons.Default.ChevronRight, contentDescription = null, tint = TextTertiary)
                     }

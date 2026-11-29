@@ -1,52 +1,50 @@
 package com.cyberkit.app.ui.theme
 
 import android.app.Activity
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
-private val CyberDarkColorScheme = darkColorScheme(
-    primary = CyanPrimary,
+val LocalAccentColor = staticCompositionLocalOf { CyanPrimary }
+
+private fun cyberDarkColorScheme(accent: Color) = darkColorScheme(
+    primary = accent,
     onPrimary = CyanOnPrimary,
-    primaryContainer = CyanPrimaryDark,
+    primaryContainer = accent.copy(alpha = 0.25f),
     onPrimaryContainer = TextPrimary,
-    
     secondary = PurpleSecondary,
     onSecondary = PurpleOnSecondary,
     secondaryContainer = PurpleSecondaryDark,
     onSecondaryContainer = TextPrimary,
-    
     tertiary = InfoBlue,
     onTertiary = BackgroundDark,
-    
     background = BackgroundDark,
     onBackground = TextPrimary,
-    
     surface = SurfaceDark,
     onSurface = TextPrimary,
     surfaceVariant = SurfaceVariantDark,
     onSurfaceVariant = TextSecondary,
-    
     error = ErrorRed,
     onError = TextPrimary,
-    
     outline = BorderSubtle,
     outlineVariant = BorderCyan
 )
 
 @Composable
 fun CyberKitTheme(
-    darkTheme: Boolean = true, // Force dark theme for cyber aesthetic
+    accentColor: Color = CyanPrimary,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = CyberDarkColorScheme
+    val colorScheme = cyberDarkColorScheme(accentColor)
     val view = LocalView.current
-    
+
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as Activity).window
@@ -57,9 +55,11 @@ fun CyberKitTheme(
         }
     }
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography,
-        content = content
-    )
+    CompositionLocalProvider(LocalAccentColor provides accentColor) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = Typography,
+            content = content
+        )
+    }
 }

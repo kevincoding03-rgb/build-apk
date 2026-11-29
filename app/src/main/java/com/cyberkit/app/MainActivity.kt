@@ -22,28 +22,41 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.cyberkit.app.settings.AppSettings
 import com.cyberkit.app.ui.navigation.CyberKitNavGraph
 import com.cyberkit.app.ui.navigation.Screen
 import com.cyberkit.app.ui.theme.BackgroundDark
-import com.cyberkit.app.ui.theme.CyanPrimary
 import com.cyberkit.app.ui.theme.CyberKitTheme
+import com.cyberkit.app.ui.theme.LocalAccentColor
 import com.cyberkit.app.ui.theme.SurfaceDark
 import com.cyberkit.app.ui.theme.TextSecondary
+
+val LocalAppSettings = staticCompositionLocalOf<AppSettings> {
+    error("AppSettings not provided")
+}
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            CyberKitTheme {
-                CyberKitApp()
+            val context = LocalContext.current
+            val settings = remember { AppSettings(context) }
+            CompositionLocalProvider(LocalAppSettings provides settings) {
+                CyberKitTheme(accentColor = settings.accent.color) {
+                    CyberKitApp()
+                }
             }
         }
     }
@@ -71,6 +84,7 @@ fun CyberKitApp() {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
+    val accent = LocalAccentColor.current
 
     val bottomNavItems = listOf(
         BottomNavItem(Screen.Home.route, "首页", Icons.Filled.Home, Icons.Outlined.Home),
@@ -89,7 +103,7 @@ fun CyberKitApp() {
             if (showBottomBar) {
                 NavigationBar(
                     containerColor = SurfaceDark,
-                    contentColor = CyanPrimary
+                    contentColor = accent
                 ) {
                     bottomNavItems.forEach { item ->
                         val selected = currentRoute == item.route
@@ -108,11 +122,11 @@ fun CyberKitApp() {
                             },
                             label = { Text(item.label) },
                             colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = CyanPrimary,
-                                selectedTextColor = CyanPrimary,
+                                selectedIconColor = accent,
+                                selectedTextColor = accent,
                                 unselectedIconColor = TextSecondary,
                                 unselectedTextColor = TextSecondary,
-                                indicatorColor = CyanPrimary.copy(alpha = 0.15f)
+                                indicatorColor = accent.copy(alpha = 0.15f)
                             )
                         )
                     }
