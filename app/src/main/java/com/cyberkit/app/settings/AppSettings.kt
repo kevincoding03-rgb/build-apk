@@ -35,19 +35,19 @@ class AppSettings(context: Context) {
     var showToolSubtitles by mutableStateOf(prefs.getBoolean(KEY_SUBTITLES, true))
         private set
 
-    fun setAccent(option: AccentOption) {
+    fun updateAccent(option: AccentOption) {
         accent = option
         prefs.edit().putString(KEY_ACCENT, option.id).apply()
     }
 
-    fun setShowToolSubtitles(enabled: Boolean) {
+    fun updateShowToolSubtitles(enabled: Boolean) {
         showToolSubtitles = enabled
         prefs.edit().putBoolean(KEY_SUBTITLES, enabled).apply()
     }
 
     fun resetDefaults() {
-        setAccent(AccentOption.Cyan)
-        setShowToolSubtitles(true)
+        updateAccent(AccentOption.Cyan)
+        updateShowToolSubtitles(true)
     }
 
     companion object {
