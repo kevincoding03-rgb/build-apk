@@ -244,7 +244,7 @@ fun QrToolsScreen(navController: NavController) {
                 }
             }
 
-            Spacer(Modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(4.dp))
             Text(
                 "支持文本 / URL / Wi-Fi / 邮箱。扫码功能后续再加。",
                 style = MaterialTheme.typography.bodySmall,
