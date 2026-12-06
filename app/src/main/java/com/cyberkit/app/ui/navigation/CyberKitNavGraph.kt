@@ -5,18 +5,18 @@ import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import com.cyberkit.app.ui.screens.home.HomeScreen
-import com.cyberkit.app.ui.screens.tools.ToolsScreen
-import com.cyberkit.app.ui.screens.system.SystemProbeScreen
-import com.cyberkit.app.ui.screens.home.ProfileScreen
-import com.cyberkit.app.ui.screens.network.NetworkScreen
+import com.cyberkit.app.ui.screens.api.ApiTesterScreen
+import com.cyberkit.app.ui.screens.code.CodeGitScreen
 import com.cyberkit.app.ui.screens.codec.CodecScreen
 import com.cyberkit.app.ui.screens.data.DataWorkshopScreen
-import com.cyberkit.app.ui.screens.regex.RegexLabScreen
-import com.cyberkit.app.ui.screens.api.ApiTesterScreen
 import com.cyberkit.app.ui.screens.design.DesignToolsScreen
-import com.cyberkit.app.ui.screens.code.CodeGitScreen
+import com.cyberkit.app.ui.screens.home.HomeScreen
+import com.cyberkit.app.ui.screens.home.ProfileScreen
+import com.cyberkit.app.ui.screens.network.NetworkScreen
 import com.cyberkit.app.ui.screens.qr.QrToolsScreen
+import com.cyberkit.app.ui.screens.regex.RegexLabScreen
+import com.cyberkit.app.ui.screens.system.SystemProbeScreen
+import com.cyberkit.app.ui.screens.tools.ToolsScreen
 
 @Composable
 fun CyberKitNavGraph(
@@ -26,7 +26,11 @@ fun CyberKitNavGraph(
     NavHost(
         navController = navController,
         startDestination = Screen.Home.route,
-        modifier = modifier
+        modifier = modifier,
+        enterTransition = { cyberEnterTransition() },
+        exitTransition = { cyberExitTransition() },
+        popEnterTransition = { cyberPopEnterTransition() },
+        popExitTransition = { cyberPopExitTransition() }
     ) {
         composable(Screen.Home.route) {
             HomeScreen(navController = navController)
@@ -41,7 +45,6 @@ fun CyberKitNavGraph(
             ProfileScreen(navController = navController)
         }
 
-        // Individual tool screens
         composable(Screen.Network.route) {
             NetworkScreen(navController = navController)
         }
