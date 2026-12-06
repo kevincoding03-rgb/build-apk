@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -46,19 +47,25 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.cyberkit.app.ui.theme.BackgroundDark
 import com.cyberkit.app.ui.theme.BorderSubtle
-import com.cyberkit.app.ui.theme.CyanPrimary
+import com.cyberkit.app.ui.theme.ErrorRed
+import com.cyberkit.app.ui.theme.LocalAccentColor
+import com.cyberkit.app.ui.theme.SuccessGreen
 import com.cyberkit.app.ui.theme.SurfaceVariantDark
 import com.cyberkit.app.ui.theme.TextPrimary
 import com.cyberkit.app.ui.theme.TextSecondary
+import com.cyberkit.app.ui.theme.WarningOrange
+import kotlin.math.pow
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DesignToolsScreen(navController: NavController) {
+    val accent = LocalAccentColor.current
     var r by remember { mutableFloatStateOf(0f) }
     var g by remember { mutableFloatStateOf(229f) }
     var b by remember { mutableFloatStateOf(255f) }
     var hexInput by remember { mutableStateOf("00E5FF") }
+    var bgHex by remember { mutableStateOf("0A0E17") }
     val clipboard = LocalClipboardManager.current
 
     val color = Color(
@@ -70,13 +77,27 @@ fun DesignToolsScreen(navController: NavController) {
     val rgbText = "rgb(${r.roundToInt()}, ${g.roundToInt()}, ${b.roundToInt()})"
     val argbText = "#FF$hex"
 
+    val bgColor = parseHexColor(bgHex) ?: BackgroundDark
+    val contrast = contrastRatio(color, bgColor)
+    val contrastLabel = when {
+        contrast >= 7f -> "AAA 通过 (≥7)"
+        contrast >= 4.5f -> "AA 通过 (≥4.5)"
+        contrast >= 3f -> "大字 AA (≥3)"
+        else -> "对比不足"
+    }
+    val contrastColor = when {
+        contrast >= 4.5f -> SuccessGreen
+        contrast >= 3f -> WarningOrange
+        else -> ErrorRed
+    }
+
     val fieldColors = OutlinedTextFieldDefaults.colors(
-        focusedBorderColor = CyanPrimary,
+        focusedBorderColor = accent,
         unfocusedBorderColor = BorderSubtle,
         focusedTextColor = TextPrimary,
         unfocusedTextColor = TextPrimary,
-        cursorColor = CyanPrimary,
-        focusedLabelColor = CyanPrimary,
+        cursorColor = accent,
+        focusedLabelColor = accent,
         unfocusedLabelColor = TextSecondary,
         focusedContainerColor = SurfaceVariantDark,
         unfocusedContainerColor = SurfaceVariantDark
@@ -104,7 +125,7 @@ fun DesignToolsScreen(navController: NavController) {
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = BackgroundDark,
                     titleContentColor = TextPrimary,
-                    navigationIconContentColor = CyanPrimary
+                    navigationIconContentColor = accent
                 )
             )
         },
@@ -138,24 +159,87 @@ fun DesignToolsScreen(navController: NavController) {
                     applyHex(hexInput)
                 },
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text("HEX") },
+                label = { Text("前景 HEX") },
                 prefix = { Text("#", color = TextSecondary) },
                 singleLine = true,
                 colors = fieldColors
             )
 
-            CopyRow("HEX", "#$hex", clipboard)
-            CopyRow("RGB", rgbText, clipboard)
-            CopyRow("Compose", "Color(0xFF$hex)", clipboard)
-            CopyRow("ARGB", argbText, clipboard)
+            CopyRow("HEX", "#$hex", clipboard, accent)
+            CopyRow("RGB", rgbText, clipboard, accent)
+            CopyRow("Compose", "Color(0xFF$hex)", clipboard, accent)
+            CopyRow("ARGB", argbText, clipboard, accent)
+
+            Spacer(Modifier.height(4.dp))
+            Text("对比度检查", color = accent, style = MaterialTheme.typography.titleSmall)
+
+            OutlinedTextField(
+                value = bgHex,
+                onValueChange = {
+                    bgHex = it.uppercase().filter { c -> c in "0123456789ABCDEF#" }.take(7)
+                },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("背景 HEX") },
+                prefix = { Text("#", color = TextSecondary) },
+                singleLine = true,
+                colors = fieldColors
+            )
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(bgColor)
+                    .padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("示例文字 Aa", color = color, style = MaterialTheme.typography.titleLarge)
+                Spacer(Modifier.width(16.dp))
+                Column {
+                    Text("对比度 ${"%.2f".format(contrast)}", color = color)
+                    Text(contrastLabel, color = contrastColor, style = MaterialTheme.typography.bodySmall)
+                }
+            }
 
             Text(
-                "拖动滑条或输入 HEX 即可换算。后续可加色板生成 / 对比度检查。",
+                "WCAG：正文建议 ≥4.5，大字 ≥3，增强 AAA ≥7。",
                 style = MaterialTheme.typography.bodySmall,
                 color = TextSecondary
             )
         }
     }
+}
+
+private fun parseHexColor(raw: String): Color? {
+    val cleaned = raw.trim().removePrefix("#")
+    if (cleaned.length != 6 || cleaned.any { it !in "0123456789ABCDEFabcdef" }) return null
+    return try {
+        val v = cleaned.toLong(16)
+        Color(
+            red = ((v shr 16) and 0xFF) / 255f,
+            green = ((v shr 8) and 0xFF) / 255f,
+            blue = (v and 0xFF) / 255f
+        )
+    } catch (_: Exception) {
+        null
+    }
+}
+
+private fun relativeLuminance(c: Color): Float {
+    fun channel(v: Float): Float =
+        if (v <= 0.03928f) v / 12.92f else ((v + 0.055f) / 1.055f).toDouble().pow(2.4).toFloat()
+    val r = channel(c.red)
+    val g = channel(c.green)
+    val b = channel(c.blue)
+    return 0.2126f * r + 0.7152f * g + 0.0722f * b
+}
+
+private fun contrastRatio(a: Color, b: Color): Float {
+    val l1 = relativeLuminance(a)
+    val l2 = relativeLuminance(b)
+    val lighter = maxOf(l1, l2)
+    val darker = minOf(l1, l2)
+    return (lighter + 0.05f) / (darker + 0.05f)
 }
 
 @Composable
@@ -182,7 +266,12 @@ private fun ColorSlider(label: String, value: Float, tint: Color, onChange: (Flo
 }
 
 @Composable
-private fun CopyRow(label: String, value: String, clipboard: androidx.compose.ui.platform.ClipboardManager) {
+private fun CopyRow(
+    label: String,
+    value: String,
+    clipboard: androidx.compose.ui.platform.ClipboardManager,
+    accent: Color
+) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -193,7 +282,7 @@ private fun CopyRow(label: String, value: String, clipboard: androidx.compose.ui
             Text(value, style = MaterialTheme.typography.bodyMedium, color = TextPrimary)
         }
         IconButton(onClick = { clipboard.setText(AnnotatedString(value)) }) {
-            Icon(Icons.Default.ContentCopy, contentDescription = "复制", tint = CyanPrimary, modifier = Modifier.size(20.dp))
+            Icon(Icons.Default.ContentCopy, contentDescription = "复制", tint = accent, modifier = Modifier.size(20.dp))
         }
     }
 }

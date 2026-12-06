@@ -38,8 +38,8 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.cyberkit.app.ui.theme.BackgroundDark
 import com.cyberkit.app.ui.theme.BorderSubtle
-import com.cyberkit.app.ui.theme.CyanPrimary
 import com.cyberkit.app.ui.theme.ErrorRed
+import com.cyberkit.app.ui.theme.LocalAccentColor
 import com.cyberkit.app.ui.theme.SuccessGreen
 import com.cyberkit.app.ui.theme.SurfaceVariantDark
 import com.cyberkit.app.ui.theme.TextPrimary
@@ -50,6 +50,7 @@ import org.json.JSONObject
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DataWorkshopScreen(navController: NavController) {
+    val accent = LocalAccentColor.current
     var input by remember { mutableStateOf("") }
     var output by remember { mutableStateOf("") }
     var status by remember { mutableStateOf<String?>(null) }
@@ -57,12 +58,12 @@ fun DataWorkshopScreen(navController: NavController) {
     val clipboard = LocalClipboardManager.current
 
     val fieldColors = OutlinedTextFieldDefaults.colors(
-        focusedBorderColor = CyanPrimary,
+        focusedBorderColor = accent,
         unfocusedBorderColor = BorderSubtle,
         focusedTextColor = TextPrimary,
         unfocusedTextColor = TextPrimary,
-        cursorColor = CyanPrimary,
-        focusedLabelColor = CyanPrimary,
+        cursorColor = accent,
+        focusedLabelColor = accent,
         unfocusedLabelColor = TextSecondary,
         focusedContainerColor = SurfaceVariantDark,
         unfocusedContainerColor = SurfaceVariantDark
@@ -124,6 +125,76 @@ fun DataWorkshopScreen(navController: NavController) {
         }
     }
 
+    fun extractKeys() {
+        try {
+            val paths = mutableListOf<String>()
+            fun walk(node: Any?, path: String) {
+                when (node) {
+                    is JSONObject -> {
+                        val keys = node.keys()
+                        if (!keys.hasNext() && path.isNotEmpty()) paths += path
+                        while (keys.hasNext()) {
+                            val k = keys.next()
+                            val next = if (path.isEmpty()) k else "$path.$k"
+                            walk(node.opt(k), next)
+                        }
+                    }
+                    is JSONArray -> {
+                        if (node.length() == 0 && path.isNotEmpty()) paths += "$path[]"
+                        for (i in 0 until node.length()) {
+                            walk(node.opt(i), "$path[$i]")
+                        }
+                    }
+                    else -> if (path.isNotEmpty()) paths += path
+                }
+            }
+            walk(parseJson(input), "")
+            output = if (paths.isEmpty()) "(无路径)" else paths.joinToString("\n")
+            status = "提取 ${paths.size} 条路径"
+            statusOk = true
+        } catch (e: Exception) {
+            output = ""
+            status = e.message ?: "JSON 无效"
+            statusOk = false
+        }
+    }
+
+    fun stats() {
+        try {
+            val parsed = parseJson(input)
+            var objects = 0
+            var arrays = 0
+            var leaves = 0
+            fun walk(node: Any?) {
+                when (node) {
+                    is JSONObject -> {
+                        objects++
+                        val keys = node.keys()
+                        while (keys.hasNext()) walk(node.opt(keys.next()))
+                    }
+                    is JSONArray -> {
+                        arrays++
+                        for (i in 0 until node.length()) walk(node.opt(i))
+                    }
+                    else -> leaves++
+                }
+            }
+            walk(parsed)
+            output = buildString {
+                appendLine("对象: $objects")
+                appendLine("数组: $arrays")
+                appendLine("叶子值: $leaves")
+                appendLine("体积: ${input.trim().length} 字符")
+            }.trim()
+            status = "统计完成"
+            statusOk = true
+        } catch (e: Exception) {
+            output = ""
+            status = e.message ?: "JSON 无效"
+            statusOk = false
+        }
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -136,7 +207,7 @@ fun DataWorkshopScreen(navController: NavController) {
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = BackgroundDark,
                     titleContentColor = TextPrimary,
-                    navigationIconContentColor = CyanPrimary
+                    navigationIconContentColor = accent
                 )
             )
         },
@@ -168,13 +239,24 @@ fun DataWorkshopScreen(navController: NavController) {
                 Button(
                     onClick = { formatPretty() },
                     modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.buttonColors(containerColor = CyanPrimary, contentColor = BackgroundDark)
+                    colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = BackgroundDark)
                 ) { Text("格式化") }
                 OutlinedButton(onClick = { minify() }, modifier = Modifier.weight(1f)) {
-                    Text("压缩", color = CyanPrimary)
+                    Text("压缩", color = accent)
                 }
                 OutlinedButton(onClick = { validateOnly() }, modifier = Modifier.weight(1f)) {
-                    Text("校验", color = CyanPrimary)
+                    Text("校验", color = accent)
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedButton(onClick = { extractKeys() }, modifier = Modifier.weight(1f)) {
+                    Text("路径", color = accent)
+                }
+                OutlinedButton(onClick = { stats() }, modifier = Modifier.weight(1f)) {
+                    Text("统计", color = accent)
                 }
             }
 
@@ -197,7 +279,7 @@ fun DataWorkshopScreen(navController: NavController) {
                 trailingIcon = {
                     if (output.isNotEmpty()) {
                         IconButton(onClick = { clipboard.setText(AnnotatedString(output)) }) {
-                            Icon(Icons.Default.ContentCopy, contentDescription = "复制", tint = CyanPrimary)
+                            Icon(Icons.Default.ContentCopy, contentDescription = "复制", tint = accent)
                         }
                     }
                 },
@@ -206,7 +288,7 @@ fun DataWorkshopScreen(navController: NavController) {
 
             Spacer(Modifier.height(4.dp))
             Text(
-                "当前支持 JSON 对象与数组。YAML / XML 会在后续版本加入。",
+                "格式化 / 压缩 / 校验 / 路径提取 / 结构统计。",
                 style = MaterialTheme.typography.bodySmall,
                 color = TextSecondary
             )
