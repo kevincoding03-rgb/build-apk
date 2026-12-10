@@ -1,6 +1,9 @@
 package com.cyberkit.app.ui.screens.home
 
 import android.content.pm.PackageManager
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -17,7 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -45,13 +48,16 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -69,6 +75,7 @@ import com.cyberkit.app.ui.theme.SurfaceVariantDark
 import com.cyberkit.app.ui.theme.TextPrimary
 import com.cyberkit.app.ui.theme.TextSecondary
 import com.cyberkit.app.ui.theme.TextTertiary
+import kotlinx.coroutines.delay
 
 data class QuickTool(
     val title: String,
@@ -156,33 +163,62 @@ fun HomeScreen(navController: NavController) {
                 .fillMaxWidth()
                 .weight(1f)
         ) {
-            items(quickTools) { tool ->
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(110.dp)
-                        .clickable { navController.openTool(tool.route, tool.isMainTab) },
-                    colors = CardDefaults.cardColors(containerColor = SurfaceDark),
-                    shape = RoundedCornerShape(16.dp)
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(14.dp),
-                        verticalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Icon(
-                            tool.icon,
-                            contentDescription = null,
-                            tint = accent,
-                            modifier = Modifier.size(28.dp)
-                        )
-                        Column {
-                            Text(tool.title, style = MaterialTheme.typography.titleMedium, color = TextPrimary)
-                            Text(tool.description, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
-                        }
-                    }
-                }
+            itemsIndexed(quickTools) { index, tool ->
+                StaggeredToolCard(
+                    index = index,
+                    tool = tool,
+                    accent = accent,
+                    onClick = { navController.openTool(tool.route, tool.isMainTab) }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun StaggeredToolCard(
+    index: Int,
+    tool: QuickTool,
+    accent: androidx.compose.ui.graphics.Color,
+    onClick: () -> Unit
+) {
+    val progress = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        delay(index * 45L)
+        progress.animateTo(
+            1f,
+            animationSpec = tween(durationMillis = 320, easing = FastOutSlowInEasing)
+        )
+    }
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(110.dp)
+            .graphicsLayer {
+                alpha = progress.value
+                translationY = (1f - progress.value) * 24f
+                scaleX = 0.96f + 0.04f * progress.value
+                scaleY = 0.96f + 0.04f * progress.value
+            }
+            .clickable(onClick = onClick),
+        colors = CardDefaults.cardColors(containerColor = SurfaceDark),
+        shape = RoundedCornerShape(16.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(14.dp),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Icon(
+                tool.icon,
+                contentDescription = null,
+                tint = accent,
+                modifier = Modifier.size(28.dp)
+            )
+            Column {
+                Text(tool.title, style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+                Text(tool.description, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
             }
         }
     }

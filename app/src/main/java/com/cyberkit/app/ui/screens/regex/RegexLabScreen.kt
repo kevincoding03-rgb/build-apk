@@ -1,5 +1,6 @@
 package com.cyberkit.app.ui.screens.regex
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -38,9 +39,8 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.cyberkit.app.ui.theme.BackgroundDark
 import com.cyberkit.app.ui.theme.BorderSubtle
-import com.cyberkit.app.ui.theme.CyanPrimary
 import com.cyberkit.app.ui.theme.ErrorRed
-import com.cyberkit.app.ui.theme.PurpleSecondary
+import com.cyberkit.app.ui.theme.LocalAccentColor
 import com.cyberkit.app.ui.theme.SuccessGreen
 import com.cyberkit.app.ui.theme.SurfaceElevated
 import com.cyberkit.app.ui.theme.SurfaceVariantDark
@@ -54,9 +54,20 @@ data class RegexMatchItem(
     val groups: List<String>
 )
 
+private data class RegexPreset(val label: String, val pattern: String, val sample: String)
+
+private val presets = listOf(
+    RegexPreset("邮箱", "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}", "hello@cyberkit.dev\nuser+tag@example.com"),
+    RegexPreset("URL", "https?://[^\\s]+", "See https://example.com/path and http://test.io"),
+    RegexPreset("IPv4", "\\b(?:\\d{1,3}\\.){3}\\d{1,3}\\b", "Gateway 192.168.1.1 DNS 8.8.8.8"),
+    RegexPreset("Hex 色", "#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})\\b", "accent #00E5FF bg #0A0E17"),
+    RegexPreset("数字", "-?\\d+(?:\\.\\d+)?", "temp 36.5 count -3 id 42")
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RegexLabScreen(navController: NavController) {
+    val accent = LocalAccentColor.current
     var pattern by remember { mutableStateOf("") }
     var sample by remember { mutableStateOf("") }
     var ignoreCase by remember { mutableStateOf(false) }
@@ -66,12 +77,12 @@ fun RegexLabScreen(navController: NavController) {
     var summary by remember { mutableStateOf("") }
 
     val fieldColors = OutlinedTextFieldDefaults.colors(
-        focusedBorderColor = CyanPrimary,
+        focusedBorderColor = accent,
         unfocusedBorderColor = BorderSubtle,
         focusedTextColor = TextPrimary,
         unfocusedTextColor = TextPrimary,
-        cursorColor = CyanPrimary,
-        focusedLabelColor = CyanPrimary,
+        cursorColor = accent,
+        focusedLabelColor = accent,
         unfocusedLabelColor = TextSecondary,
         focusedContainerColor = SurfaceVariantDark,
         unfocusedContainerColor = SurfaceVariantDark
@@ -118,7 +129,7 @@ fun RegexLabScreen(navController: NavController) {
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = BackgroundDark,
                     titleContentColor = TextPrimary,
-                    navigationIconContentColor = CyanPrimary
+                    navigationIconContentColor = accent
                 )
             )
         },
@@ -132,6 +143,34 @@ fun RegexLabScreen(navController: NavController) {
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            Text("预设", color = accent, style = MaterialTheme.typography.titleSmall)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                presets.forEach { preset ->
+                    FilterChip(
+                        selected = pattern == preset.pattern,
+                        onClick = {
+                            pattern = preset.pattern
+                            sample = preset.sample
+                            error = null
+                            matches = emptyList()
+                            summary = ""
+                        },
+                        label = { Text(preset.label) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = accent.copy(alpha = 0.2f),
+                            selectedLabelColor = accent,
+                            containerColor = SurfaceVariantDark,
+                            labelColor = TextSecondary
+                        )
+                    )
+                }
+            }
+
             OutlinedTextField(
                 value = pattern,
                 onValueChange = { pattern = it },
@@ -148,8 +187,8 @@ fun RegexLabScreen(navController: NavController) {
                     onClick = { ignoreCase = !ignoreCase },
                     label = { Text("忽略大小写") },
                     colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = PurpleSecondary.copy(alpha = 0.25f),
-                        selectedLabelColor = PurpleSecondary,
+                        selectedContainerColor = accent.copy(alpha = 0.25f),
+                        selectedLabelColor = accent,
                         containerColor = SurfaceVariantDark,
                         labelColor = TextSecondary
                     )
@@ -159,8 +198,8 @@ fun RegexLabScreen(navController: NavController) {
                     onClick = { multiline = !multiline },
                     label = { Text("多行模式") },
                     colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = PurpleSecondary.copy(alpha = 0.25f),
-                        selectedLabelColor = PurpleSecondary,
+                        selectedContainerColor = accent.copy(alpha = 0.25f),
+                        selectedLabelColor = accent,
                         containerColor = SurfaceVariantDark,
                         labelColor = TextSecondary
                     )
@@ -181,7 +220,7 @@ fun RegexLabScreen(navController: NavController) {
             Button(
                 onClick = { runMatch() },
                 modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(containerColor = CyanPrimary, contentColor = BackgroundDark)
+                colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = BackgroundDark)
             ) {
                 Text("匹配")
             }
@@ -205,8 +244,8 @@ fun RegexLabScreen(navController: NavController) {
                 ) {
                     Column(modifier = Modifier.padding(12.dp)) {
                         Text(
-                            "#$item.index  ${item.range}",
-                            color = CyanPrimary,
+                            "#${item.index}  ${item.range}",
+                            color = accent,
                             style = MaterialTheme.typography.labelMedium
                         )
                         Spacer(Modifier.height(4.dp))
@@ -227,7 +266,7 @@ fun RegexLabScreen(navController: NavController) {
 
             Spacer(Modifier.height(4.dp))
             Text(
-                "使用 Kotlin Regex（与 Java 正则基本一致）。捕获组会显示在每条匹配下方。",
+                "Kotlin Regex。点预设可快速填入表达式与示例文本。",
                 style = MaterialTheme.typography.bodySmall,
                 color = TextSecondary
             )
